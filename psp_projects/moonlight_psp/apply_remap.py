@@ -634,6 +634,35 @@ static void send_mobile_inputs(const SceCtrlData *pad)
         "PSPSDK supported Wi-Fi dialog action",
     )
 
+    # GCC 15 -Werror compatibility in upstream client/network helpers.
+    identity_path = root / "src/client_identity.c"
+    identity_c = identity_path.read_text(encoding="utf-8")
+    identity_c = replace_once(
+        identity_c,
+        "    strncpy(out_uid, tmp, CLIENT_UID_LEN - 1);",
+        "    memcpy(out_uid, tmp, CLIENT_UID_LEN - 1);",
+        "bounded 16-character client UID copy",
+    )
+
+    control_path = root / "src/control_stream.c"
+    control_c = control_path.read_text(encoding="utf-8")
+    control_c = replace_once(
+        control_c,
+        "    hdr_peer = get_be16(data);\n    *out_sent_time = get_be16(data + 2);",
+        "    hdr_peer = get_be16(data);\n    (void)hdr_peer; /* retained for protocol-header diagnostics */\n"
+        "    *out_sent_time = get_be16(data + 2);",
+        "unused protocol peer header value",
+    )
+    control_c = replace_once(
+        control_c,
+        "                                ctrl_log(\"[CTRL RX] TERMINATION type=0x%04X reason=0x%08X — setting me_running=0\\n\",\n"
+        "                                         msg_type, reason);",
+        "                                (void)reason; /* ctrl_log may compile out in retail mode */\n"
+        "                                ctrl_log(\"[CTRL RX] TERMINATION type=0x%04X reason=0x%08X — setting me_running=0\\n\",\n"
+        "                                         msg_type, reason);",
+        "unused retail termination reason",
+    )
+
     h_path.write_text(header, encoding="utf-8")
     c_path.write_text(input_c, encoding="utf-8")
     ui_path.write_text(UI_SOURCE, encoding="utf-8")
@@ -641,6 +670,8 @@ static void send_mobile_inputs(const SceCtrlData *pad)
     ui_manager_path.write_text(ui_manager, encoding="utf-8")
     grid_path.write_text(grid_ui, encoding="utf-8")
     netconf_path.write_text(netconf_ui, encoding="utf-8")
+    identity_path.write_text(identity_c, encoding="utf-8")
+    control_path.write_text(control_c, encoding="utf-8")
     print("Applied v3 full Xbox/mobile input mapping patch and assembler flag fix.")
     return 0
 
