@@ -30,6 +30,7 @@ PSP_MAIN_THREAD_STACK_SIZE_KB(64);
 
 static unsigned int __attribute__((aligned(16))) gu_list[16 * 1024 / 4];
 static volatile int exit_requested = 0;
+static int gu_initialized = 0;
 
 static int exit_callback(int arg1, int arg2, void *common)
 {
@@ -73,6 +74,7 @@ static void setup_gu(void)
     sceGuSync(GU_SYNC_FINISH, GU_SYNC_WHAT_DONE);
     sceDisplayWaitVblankStart();
     sceGuDisplay(GU_TRUE);
+    gu_initialized = 1;
 }
 
 static void pump_frame(void)
@@ -96,7 +98,11 @@ static void show_result(const char *stage, int code,
                         int utility_status, int apctl_state)
 {
     SceCtrlData pad;
-    sceGuTerm();
+    int released = 0;
+    if (gu_initialized) {
+        sceGuTerm();
+        gu_initialized = 0;
+    }
     pspDebugScreenInit();
     pspDebugScreenSetTextColor(0xFFFFFFFF);
     pspDebugScreenPrintf("MOONLIGHT WI-FI ISOLATION TEST\n\n");
@@ -110,13 +116,15 @@ static void show_result(const char *stage, int code,
     pspDebugScreenPrintf("Dialog state: %d\n", utility_status);
     pspDebugScreenPrintf("APCTL state:  %d\n\n", apctl_state);
     pspDebugScreenPrintf("Write down the Failed stage and Return code.\n");
-    pspDebugScreenPrintf("Press any PSP button to exit.\n");
+    pspDebugScreenPrintf("Release the launch button, then press a button to exit.\n");
     sceCtrlSetSamplingCycle(0);
     sceCtrlSetSamplingMode(PSP_CTRL_MODE_ANALOG);
+    /* Do not treat the CROSS/CIRCLE used to launch the EBOOT as dismissal. */
     while (!exit_requested) {
         memset(&pad, 0, sizeof(pad));
         sceCtrlPeekBufferPositive(&pad, 1);
-        if (pad.Buttons) break;
+        if (!pad.Buttons) released = 1;
+        else if (released) break;
         sceKernelDelayThread(50000);
     }
     sceKernelExitGame();
