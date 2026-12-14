@@ -51,6 +51,19 @@ jobs:
           git -C build/moonlight checkout --detach FETCH_HEAD
           git -C build/moonlight rev-parse HEAD
 
+      - name: Build required intraFont static library
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --filter=blob:none https://github.com/pspdev/libintraFont.git build/libintrafont
+          git -C build/libintrafont checkout --detach fd8aabd12dacbfe7b42a387e5beeb1c2a738ba26
+          make -C build/libintrafont -f Makefile.psp clean
+          make -C build/libintrafont -f Makefile.psp release
+          PSP_PREFIX="$(psp-config --psp-prefix)"
+          install -D -m 644 build/libintrafont/lib/libintrafont.a "$PSP_PREFIX/lib/libintraFont.a"
+          test -s "$PSP_PREFIX/lib/libintraFont.a"
+          ls -l "$PSP_PREFIX/lib/libintraFont.a"
+
       - name: Validate and apply full input remapper
         shell: bash
         run: |
