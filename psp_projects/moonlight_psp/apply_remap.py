@@ -1011,26 +1011,23 @@ static void send_mobile_inputs(const SceCtrlData *pad)
     audio_c = audio_path.read_text(encoding="utf-8")
     audio_c = replace_once(
         audio_c,
-        "                              (unsigned)(s_ring.head - s_ring.tail));\n"
-        "            }\n"
-        "#endif\n"
-        "        }\n"
-        "        if (decoded_samples > 0 && decoded_samples <= AUDIO_MAX_FRAME_SAMPLES) {",
-        "                              (unsigned)(s_ring.head - s_ring.tail));\n"
-        "            }\n"
-        "#endif\n"
-        "        }\n"
-        "        (void)packet_dequeue_us;\n"
-        "        (void)packet_diag_rtp_ts;\n"
-        "        (void)packet_diag_seq;\n"
-        "        (void)packet_diag_from_pending;\n"
-        "        (void)packet_diag_was_plc; /* retail telemetry is compiled out */\n"
-        "        if (decoded_samples > 0 && decoded_samples <= AUDIO_MAX_FRAME_SAMPLES) {",
-        "retail audio packet telemetry diagnostics",
+        "    int packet_diag_was_plc = 0;",
+        "    int packet_diag_was_plc = 0;\n"
+        "    (void)packet_dequeue_us;\n"
+        "    (void)packet_diag_rtp_ts;\n"
+        "    (void)packet_diag_seq;\n"
+        "    (void)packet_diag_from_pending;\n"
+        "    (void)packet_diag_was_plc; /* retail telemetry is compiled out */",
+        "retail audio packet telemetry diagnostic locals",
     )
     audio_c = replace_once(
         audio_c,
-        "                              (unsigned)detected_scale);\n"
+        "                u32 detected_step = 0;",
+        "                u32 detected_step = 0;\n"
+        "                (void)detected_step; /* audio_log compiles out in retail mode */",
+        "retail audio detected RTP step diagnostic",
+    )
+
         "                }\n\n"
         "                /* --- PLC/FEC gap recovery",
         "                              (unsigned)detected_scale);\n"
