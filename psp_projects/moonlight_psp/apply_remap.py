@@ -582,10 +582,10 @@ static void send_mobile_inputs(const SceCtrlData *pad)
     makefile = makefile_path.read_text(encoding="utf-8")
     makefile = replace_once(
         makefile,
-        "\n\nCC  = $(PSP_TOOL_BIN)/psp-gcc",
-        "\n\n# Do not force-include a C header in preprocessed assembly files.\n"
-        "ASFLAGS = $(filter-out -include limits.h,$(CFLAGS))\n\n"
-        "CC  = $(PSP_TOOL_BIN)/psp-gcc",
+        "include $(PSPSDK)/lib/build.mak",
+        "include $(PSPSDK)/lib/build.mak\n\n"
+        "# PSPSDK appends CFLAGS to ASFLAGS above; strip the forced C header only after that.\n"
+        "override ASFLAGS := $(filter-out -include limits.h,$(ASFLAGS))",
         "assembler-safe flags",
     )
 
