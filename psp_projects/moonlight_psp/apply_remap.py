@@ -867,6 +867,52 @@ static void send_mobile_inputs(const SceCtrlData *pad)
         "bounded HTTP body copy",
     )
 
+    # Variables whose only consumer is a compiled-out retail diagnostic.
+    decoder_path = root / "src/decoder_thread.c"
+    decoder_c = decoder_path.read_text(encoding="utf-8")
+    decoder_c = replace_once(
+        decoder_c,
+        "                (unsigned)g_last_good_frame, (unsigned)s_live_trim_count);\n"
+        "    }\n\n"
+        "    g_packet_rb->tail = sof_idx;",
+        "                (unsigned)g_last_good_frame, (unsigned)s_live_trim_count);\n"
+        "    }\n"
+        "    (void)dropped; /* dec_log compiles out in retail mode */\n\n"
+        "    g_packet_rb->tail = sof_idx;",
+        "retail live-trim dropped count",
+    )
+    decoder_c = replace_once(
+        decoder_c,
+        "                s_hw_reset_result_logs++;\n"
+        "            }\n"
+        "            if (reset_result < 0 || !ready_after) {",
+        "                s_hw_reset_result_logs++;\n"
+        "            }\n"
+        "            (void)ready_before; /* dec_log compiles out in retail mode */\n"
+        "            if (reset_result < 0 || !ready_after) {",
+        "retail AVC reset ready-before value",
+    )
+    decoder_c = replace_once(
+        decoder_c,
+        "                        loop_count, g_frames_decoded, g_frames_dropped,\n"
+        "                        (unsigned)queued);\n"
+        "                last_heartbeat = now;",
+        "                        loop_count, g_frames_decoded, g_frames_dropped,\n"
+        "                        (unsigned)queued);\n"
+        "                (void)queued; /* dec_log compiles out in retail mode */\n"
+        "                last_heartbeat = now;",
+        "retail decoder heartbeat queue count",
+    )
+    decoder_c = replace_once(
+        decoder_c,
+        "                dec_log(\"PPS parsed: pps_id=%u sps_id=%u entropy=%d pof=%d rbsp=%d\\n\",\n"
+        "                        pps_id, sps_id, entropy_flag, pic_order_present_flag, rbsp_len);",
+        "                dec_log(\"PPS parsed: pps_id=%u sps_id=%u entropy=%d pof=%d rbsp=%d\\n\",\n"
+        "                        pps_id, sps_id, entropy_flag, pic_order_present_flag, rbsp_len);\n"
+        "                (void)pic_order_present_flag; /* diagnostic-only PPS field */",
+        "retail PPS picture-order diagnostic",
+    )
+
     h_path.write_text(header, encoding="utf-8")
     c_path.write_text(input_c, encoding="utf-8")
     ui_path.write_text(UI_SOURCE, encoding="utf-8")
@@ -883,6 +929,7 @@ static void send_mobile_inputs(const SceCtrlData *pad)
     avc_player_path.write_text(avc_player_c, encoding="utf-8")
     network_path.write_text(network_c, encoding="utf-8")
     network_me_path.write_text(network_me_c, encoding="utf-8")
+    decoder_path.write_text(decoder_c, encoding="utf-8")
     main_path.write_text(main_c, encoding="utf-8")
     print("Applied v3 full Xbox/mobile input mapping patch and assembler flag fix.")
     return 0
