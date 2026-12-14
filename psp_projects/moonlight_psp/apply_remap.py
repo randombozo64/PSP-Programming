@@ -574,10 +574,26 @@ static void send_mobile_inputs(const SceCtrlData *pad)
         "reset touch state on input init",
     )
 
+    # The upstream Makefile globally force-includes limits.h via CFLAGS.
+    # PSPSDK's default assembler rule inherits CFLAGS for preprocessed .S files,
+    # so the assembler misreads C typedefs as opcodes. Keep the header for C/C++
+    # but filter that one option out of assembler flags.
+    makefile_path = root / "Makefile"
+    makefile = makefile_path.read_text(encoding="utf-8")
+    makefile = replace_once(
+        makefile,
+        "\\n\\nCC  = $(PSP_TOOL_BIN)/psp-gcc",
+        "\\n\\n# Do not force-include a C header in preprocessed assembly files.\\n"
+        "ASFLAGS = $(filter-out -include limits.h,$(CFLAGS))\\n\\n"
+        "CC  = $(PSP_TOOL_BIN)/psp-gcc",
+        "assembler-safe flags",
+    )
+
     h_path.write_text(header, encoding="utf-8")
     c_path.write_text(input_c, encoding="utf-8")
     ui_path.write_text(UI_SOURCE, encoding="utf-8")
-    print("Applied v3 full Xbox/mobile input mapping patch.")
+    makefile_path.write_text(makefile, encoding="utf-8")
+    print("Applied v3 full Xbox/mobile input mapping patch and assembler flag fix.")
     return 0
 
 
