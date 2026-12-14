@@ -922,12 +922,6 @@ extern "C" void button_mapping_ui_run(void)
 }
 '''
 
-    h_path.write_text(header, encoding="utf-8")
-    c_path.write_text(input_c, encoding="utf-8")
-    ui_path.write_text(UI_SOURCE, encoding="utf-8")
-    print("Applied v3 full Xbox/mobile input mapping patch.")
-    return 0
-
 if __name__ == "__main__":
     try:
         raise SystemExit(main())
