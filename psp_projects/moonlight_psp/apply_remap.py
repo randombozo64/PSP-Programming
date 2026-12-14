@@ -582,8 +582,8 @@ static void send_mobile_inputs(const SceCtrlData *pad)
     makefile = makefile_path.read_text(encoding="utf-8")
     latest_import_path = root / "src/netparam_latest_import.S"
     latest_import_path.write_text(
-        '#include "pspimport.s"\\n'
-        'IMPORT_FUNC "sceUtility",0x4FED24D8,sceUtilityGetNetParamLatestID\\n',
+        '#include "pspimport.s"\n'
+        'IMPORT_FUNC "sceUtility",0x4FED24D8,sceUtilityGetNetParamLatestID\n',
         encoding="utf-8",
     )
     makefile = replace_once(
@@ -654,8 +654,8 @@ static void send_mobile_inputs(const SceCtrlData *pad)
     netconf_ui = netconf_path.read_text(encoding="utf-8")
     netconf_ui = replace_once(
         netconf_ui,
-        "#include <pspgu.h>\\n#include <string.h>",
-        "#include <pspgu.h>\\n#include <string.h>\\n#include <stdio.h>\\n"
+        "#include <pspgu.h>\n#include <string.h>",
+        "#include <pspgu.h>\n#include <string.h>\n#include <stdio.h>\n"
         "extern int sceUtilityGetNetParamLatestID(int *id);",
         "import latest saved Wi-Fi profile ID API",
     )
@@ -688,10 +688,10 @@ static void send_mobile_inputs(const SceCtrlData *pad)
         "    if (ret >= 0 || ret == (int)0x80410B01) apctl_inited = 1;\n",
         "    if (ret >= 0 || ret == (int)0x80410B01) apctl_inited = 1;\n"
         "\n"
-        "    int profile_id = 0;\\n"
-        "    int latest_ret = sceUtilityGetNetParamLatestID(&profile_id);\\n"
-        "    if (latest_ret < 0 || profile_id < 1 || profile_id > 10 || sceUtilityCheckNetParam(profile_id) != 0) profile_id = 1;\\n"
-        "    if (sceUtilityCheckNetParam(profile_id) == 0) {\\n"
+        "    int profile_id = 0;\n"
+        "    int latest_ret = sceUtilityGetNetParamLatestID(&profile_id);\n"
+        "    if (latest_ret < 0 || profile_id < 1 || profile_id > 10 || sceUtilityCheckNetParam(profile_id) != 0) profile_id = 1;\n"
+        "    if (sceUtilityCheckNetParam(profile_id) == 0) {\n"
         "        int connect_ret = sceNetApctlConnect(profile_id);\n"
         "        diag_log_write(\"NET\", \"[NETCONF] saved profile %d connect ret=0x%08X\\n\", (unsigned)connect_ret);\n"
         "        if (connect_ret >= 0) {\n"
