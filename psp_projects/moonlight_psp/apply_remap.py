@@ -646,6 +646,61 @@ static void send_mobile_inputs(const SceCtrlData *pad)
         "netconf.action = PSP_NETCONF_ACTION_CONNECTAP;",
         "PSPSDK supported Wi-Fi dialog action",
     )
+    # The XMB stores tested Wi-Fi connections as APCTL profiles. Prefer the
+    # ordinary APCTL path (same as the PSPSDK network samples) before asking
+    # the utility applet to show its setup UI; this avoids a silent applet
+    # close on consoles that already have a saved profile.
+    netconf_ui = replace_once(
+        netconf_ui,
+        "    pspUtilityNetconfData netconf;\n    int status;",
+        "    pspUtilityNetconfData netconf;\n"
+        "    struct pspUtilityNetconfAdhoc adhocparam;\n"
+        "    int status;",
+        "saved-profile netconf parameter storage",
+    )
+    netconf_ui = replace_once(
+        netconf_ui,
+        "    if (ret >= 0 || ret == (int)0x80410B01) apctl_inited = 1;\n",
+        "    if (ret >= 0 || ret == (int)0x80410B01) apctl_inited = 1;\n"
+        "\n"
+        "    if (sceUtilityCheckNetParam(1) == 0) {\n"
+        "        int connect_ret = sceNetApctlConnect(1);\n"
+        "        diag_log_write(\"NET\", \"[NETCONF] saved profile 1 connect ret=0x%08X\\n\", (unsigned)connect_ret);\n"
+        "        if (connect_ret >= 0) {\n"
+        "            SceUInt32 connect_start = sceKernelGetSystemTimeLow();\n"
+        "            while ((sceKernelGetSystemTimeLow() - connect_start) < (30U * 1000U * 1000U)) {\n"
+        "                int connect_state = 0;\n"
+        "                int state_ret = sceNetApctlGetState(&connect_state);\n"
+        "                if (state_ret >= 0 && connect_state == 4) {\n"
+        "                    diag_log_write(\"NET\", \"[NETCONF] saved profile 1 connected\\n\");\n"
+        "                    return 0;\n"
+        "                }\n"
+        "                if (state_ret < 0) break;\n"
+        "                ui_begin_frame();\n"
+        "                ui_draw_gradient_bg(UI_COL_BG_TOP, UI_COL_BG_BOT);\n"
+        "                ui_draw_header(\"Wi-Fi Setup\");\n"
+        "                ui_draw_spinner(180, 136, \"Connecting to saved Wi-Fi...\");\n"
+        "                ui_end_frame();\n"
+        "                sceKernelDelayThread(POLL_INTERVAL_US);\n"
+        "            }\n"
+        "            diag_log_write(\"NET\", \"[NETCONF] saved profile 1 did not reach IP state\\n\");\n"
+        "            sceNetApctlDisconnect();\n"
+        "            sceKernelDelayThread(250000);\n"
+        "        }\n"
+        "    } else {\n"
+        "        diag_log_write(\"NET\", \"[NETCONF] no saved profile 1\\n\");\n"
+        "    }\n",
+        "try saved Wi-Fi profile before utility dialog",
+    )
+    netconf_ui = replace_once(
+        netconf_ui,
+        "    memset(&netconf, 0, sizeof(netconf));\n    netconf.base.size",
+        "    memset(&netconf, 0, sizeof(netconf));\n"
+        "    memset(&adhocparam, 0, sizeof(adhocparam));\n"
+        "    netconf.adhocparam = &adhocparam;\n"
+        "    netconf.base.size",
+        "initialize netconf auxiliary parameters",
+    )
     # The utility can report NONE briefly while its dialog is being launched.
     # Match the PSPSDK netdialog sample: keep pumping until FINISHED rather
     # than mistaking the initial NONE state for a completed/cancelled dialog.
