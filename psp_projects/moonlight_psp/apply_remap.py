@@ -998,6 +998,48 @@ static void send_mobile_inputs(const SceCtrlData *pad)
         "bounded manual host config serialization",
     )
 
+    power_path = root / "src/power_handler.c"
+    power_c = power_path.read_text(encoding="utf-8")
+    power_c = replace_once(
+        power_c,
+        "    struct timeval timeout;",
+        "    SceNetInetTimeval timeout;",
+        "power reconnect sceNetInetSelect timeout type",
+    )
+
+    audio_path = root / "src/audio_thread.c"
+    audio_c = audio_path.read_text(encoding="utf-8")
+    audio_c = replace_once(
+        audio_c,
+        "                              (unsigned)(s_ring.head - s_ring.tail));\n"
+        "            }\n"
+        "#endif\n"
+        "        }\n"
+        "        if (decoded_samples > 0 && decoded_samples <= AUDIO_MAX_FRAME_SAMPLES) {",
+        "                              (unsigned)(s_ring.head - s_ring.tail));\n"
+        "            }\n"
+        "#endif\n"
+        "        }\n"
+        "        (void)packet_dequeue_us;\n"
+        "        (void)packet_diag_rtp_ts;\n"
+        "        (void)packet_diag_seq;\n"
+        "        (void)packet_diag_from_pending;\n"
+        "        (void)packet_diag_was_plc; /* retail telemetry is compiled out */\n"
+        "        if (decoded_samples > 0 && decoded_samples <= AUDIO_MAX_FRAME_SAMPLES) {",
+        "retail audio packet telemetry diagnostics",
+    )
+    audio_c = replace_once(
+        audio_c,
+        "                              (unsigned)detected_scale);\n"
+        "                }\n\n"
+        "                /* --- PLC/FEC gap recovery",
+        "                              (unsigned)detected_scale);\n"
+        "                }\n"
+        "                (void)detected_step; /* audio_log compiles out in retail mode */\n\n"
+        "                /* --- PLC/FEC gap recovery",
+        "retail audio detected RTP step diagnostic",
+    )
+
     h_path.write_text(header, encoding="utf-8")
     c_path.write_text(input_c, encoding="utf-8")
     ui_path.write_text(UI_SOURCE, encoding="utf-8")
@@ -1020,6 +1062,8 @@ static void send_mobile_inputs(const SceCtrlData *pad)
     host_discovery_path.write_text(host_discovery_c, encoding="utf-8")
     rtp_fec_path.write_text(rtp_fec_c, encoding="utf-8")
     config_path.write_text(config_c, encoding="utf-8")
+    power_path.write_text(power_c, encoding="utf-8")
+    audio_path.write_text(audio_c, encoding="utf-8")
     main_path.write_text(main_c, encoding="utf-8")
     print("Applied v3 full Xbox/mobile input mapping patch and assembler flag fix.")
     return 0
