@@ -810,6 +810,61 @@ static void send_mobile_inputs(const SceCtrlData *pad)
         "retail Wi-Fi disconnect diagnostics",
     )
 
+    # Finish GCC 15 retail diagnostics and bounded network string handling.
+    network_me_path = root / "src/network_me.c"
+    network_me_c = network_me_path.read_text(encoding="utf-8")
+    network_me_c = replace_once(
+        network_me_c,
+        "    net_log(\"[PREPLAY PING] exiting seq=%u fails=%u\\n\", last_seq, fails);\n"
+        "    sceKernelExitDeleteThread(0);",
+        "    net_log(\"[PREPLAY PING] exiting seq=%u fails=%u\\n\", last_seq, fails);\n"
+        "    (void)last_seq; /* net_log compiles out in retail mode */\n"
+        "    sceKernelExitDeleteThread(0);",
+        "retail preplay ping sequence diagnostic",
+    )
+
+    network_c = replace_once(
+        network_c,
+        "    char serverinfo_url[256];",
+        "    char serverinfo_url[1100];",
+        "server-info fallback URL capacity for path[1024]",
+    )
+    network_c = replace_once(
+        network_c,
+        "    char request[512];\n    char response[RTSP_BUF_SIZE];",
+        "    char request[RTSP_BUF_SIZE];\n    char response[RTSP_BUF_SIZE];",
+        "RTSP DESCRIBE request capacity",
+    )
+    network_c = replace_once(
+        network_c,
+        "    /* ---- Parse \"http://host:port/path\" ---------------------------------- */\n    {\n        const char *p = url;",
+        "    if (!url || !resp || resp_size <= 0) return -1;\n\n"
+        "    /* ---- Parse \"http://host:port/path\" ---------------------------------- */\n"
+        "    {\n        const char *p = url;",
+        "HTTP response output validation",
+    )
+    network_c = replace_once(
+        network_c,
+        "    body = strstr(raw, \"\\r\\n\\r\\n\");\n"
+        "    if (body) {\n"
+        "        body += 4;\n"
+        "        strncpy(resp, body, resp_size - 1);\n"
+        "    } else {\n"
+        "        strncpy(resp, raw, resp_size - 1);\n"
+        "    }\n"
+        "    resp[resp_size - 1] = '\\0';",
+        "    body = strstr(raw, \"\\r\\n\\r\\n\");\n"
+        "    if (body) body += 4;\n"
+        "    else body = raw;\n"
+        "    {\n"
+        "        size_t copy_len = strlen(body);\n"
+        "        if (copy_len >= (size_t)resp_size) copy_len = (size_t)resp_size - 1;\n"
+        "        memcpy(resp, body, copy_len);\n"
+        "        resp[copy_len] = '\\0';\n"
+        "    }",
+        "bounded HTTP body copy",
+    )
+
     h_path.write_text(header, encoding="utf-8")
     c_path.write_text(input_c, encoding="utf-8")
     ui_path.write_text(UI_SOURCE, encoding="utf-8")
@@ -825,6 +880,7 @@ static void send_mobile_inputs(const SceCtrlData *pad)
     avc_submit_path.write_text(avc_submit, encoding="utf-8")
     avc_player_path.write_text(avc_player_c, encoding="utf-8")
     network_path.write_text(network_c, encoding="utf-8")
+    network_me_path.write_text(network_me_c, encoding="utf-8")
     main_path.write_text(main_c, encoding="utf-8")
     print("Applied v3 full Xbox/mobile input mapping patch and assembler flag fix.")
     return 0
