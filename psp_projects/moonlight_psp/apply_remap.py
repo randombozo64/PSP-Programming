@@ -622,12 +622,25 @@ static void send_mobile_inputs(const SceCtrlData *pad)
         "bounded game-title copy",
     )
 
+    # Current PSPSDK exposes CONNECTAP, DISPLAYSTATUS and CONNECT_ADHOC only.
+    # Use the standard saved-access-point dialog instead of the unavailable
+    # CONNECTAP_LASTUSED extension from the newer upstream source.
+    netconf_path = root / "src/netconf_ui.c"
+    netconf_ui = netconf_path.read_text(encoding="utf-8")
+    netconf_ui = replace_once(
+        netconf_ui,
+        "netconf.action = PSP_NETCONF_ACTION_CONNECTAP_LASTUSED;",
+        "netconf.action = PSP_NETCONF_ACTION_CONNECTAP;",
+        "PSPSDK supported Wi-Fi dialog action",
+    )
+
     h_path.write_text(header, encoding="utf-8")
     c_path.write_text(input_c, encoding="utf-8")
     ui_path.write_text(UI_SOURCE, encoding="utf-8")
     makefile_path.write_text(makefile, encoding="utf-8")
     ui_manager_path.write_text(ui_manager, encoding="utf-8")
     grid_path.write_text(grid_ui, encoding="utf-8")
+    netconf_path.write_text(netconf_ui, encoding="utf-8")
     print("Applied v3 full Xbox/mobile input mapping patch and assembler flag fix.")
     return 0
 
