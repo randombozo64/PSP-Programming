@@ -693,6 +693,32 @@ static void send_mobile_inputs(const SceCtrlData *pad)
         "PSPSDK module lookup in main shutdown",
     )
 
+    # PSPSDK models SceInt32 as long on MIPS; use the SDK type for AVC
+    # in/out status pointers instead of host-style int pointers.
+    avc_session_header_path = root / "include/psp_avc_session.h"
+    avc_session_header = avc_session_header_path.read_text(encoding="utf-8")
+    avc_session_header = replace_once(
+        avc_session_header,
+        "    int decode_state;",
+        "    SceInt32 decode_state;",
+        "AVC decode state SDK integer width",
+    )
+
+    avc_submit_path = root / "src/psp_avc_submit.c"
+    avc_submit = avc_submit_path.read_text(encoding="utf-8")
+    avc_submit = replace_once(
+        avc_submit,
+        "    int r,count=0,w,h; Nal n; AvcStreamFormat format;",
+        "    int r,w,h; SceInt32 count=0; Nal n; AvcStreamFormat format;",
+        "AVC decode count SDK integer width",
+    )
+    avc_submit = replace_once(
+        avc_submit,
+        "    int r,count=0;",
+        "    int r; SceInt32 count=0;",
+        "AVC drain count SDK integer width",
+    )
+
     h_path.write_text(header, encoding="utf-8")
     c_path.write_text(input_c, encoding="utf-8")
     ui_path.write_text(UI_SOURCE, encoding="utf-8")
@@ -704,6 +730,8 @@ static void send_mobile_inputs(const SceCtrlData *pad)
     control_path.write_text(control_c, encoding="utf-8")
     session_path.write_text(session_c, encoding="utf-8")
     main_path.write_text(main_c, encoding="utf-8")
+    avc_session_header_path.write_text(avc_session_header, encoding="utf-8")
+    avc_submit_path.write_text(avc_submit, encoding="utf-8")
     print("Applied v3 full Xbox/mobile input mapping patch and assembler flag fix.")
     return 0
 
