@@ -39,3 +39,5 @@ jobs:
           path: dist/EBOOT.PBP
           if-no-files-found: error
           retention-days: 14
+
+# Rebuild after fixing the test app's result-screen input gate.
