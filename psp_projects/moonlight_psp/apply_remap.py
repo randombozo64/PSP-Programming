@@ -923,6 +923,15 @@ static void send_mobile_inputs(const SceCtrlData *pad)
         "retail resolution scaler old step diagnostic",
     )
 
+    upnp_path = root / "src/upnp_client.c"
+    upnp_c = upnp_path.read_text(encoding="utf-8")
+    upnp_c = replace_once(
+        upnp_c,
+        "        struct timeval tv;",
+        "        SceNetInetTimeval tv;",
+        "UPnP sceNetInetSelect timeout type",
+    )
+
     h_path.write_text(header, encoding="utf-8")
     c_path.write_text(input_c, encoding="utf-8")
     ui_path.write_text(UI_SOURCE, encoding="utf-8")
@@ -941,6 +950,7 @@ static void send_mobile_inputs(const SceCtrlData *pad)
     network_me_path.write_text(network_me_c, encoding="utf-8")
     decoder_path.write_text(decoder_c, encoding="utf-8")
     stream_resolution_path.write_text(stream_resolution_c, encoding="utf-8")
+    upnp_path.write_text(upnp_c, encoding="utf-8")
     main_path.write_text(main_c, encoding="utf-8")
     print("Applied v3 full Xbox/mobile input mapping patch and assembler flag fix.")
     return 0
