@@ -913,6 +913,16 @@ static void send_mobile_inputs(const SceCtrlData *pad)
         "retail PPS picture-order diagnostic",
     )
 
+    stream_resolution_path = root / "src/stream_resolution.c"
+    stream_resolution_c = stream_resolution_path.read_text(encoding="utf-8")
+    stream_resolution_c = replace_once(
+        stream_resolution_c,
+        "    old_step = g_res_scaler.current_step;",
+        "    old_step = g_res_scaler.current_step;\n"
+        "    (void)old_step; /* diag_log_write compiles out in retail mode */",
+        "retail resolution scaler old step diagnostic",
+    )
+
     h_path.write_text(header, encoding="utf-8")
     c_path.write_text(input_c, encoding="utf-8")
     ui_path.write_text(UI_SOURCE, encoding="utf-8")
@@ -930,6 +940,7 @@ static void send_mobile_inputs(const SceCtrlData *pad)
     network_path.write_text(network_c, encoding="utf-8")
     network_me_path.write_text(network_me_c, encoding="utf-8")
     decoder_path.write_text(decoder_c, encoding="utf-8")
+    stream_resolution_path.write_text(stream_resolution_c, encoding="utf-8")
     main_path.write_text(main_c, encoding="utf-8")
     print("Applied v3 full Xbox/mobile input mapping patch and assembler flag fix.")
     return 0
