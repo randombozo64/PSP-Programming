@@ -640,6 +640,136 @@ static void send_mobile_inputs(const SceCtrlData *pad)
     # CONNECTAP_LASTUSED extension from the newer upstream source.
     netconf_path = root / "src/netconf_ui.c"
     netconf_ui = netconf_path.read_text(encoding="utf-8")
+    # Keep Wi-Fi stage diagnostics available even in RETAIL_BUILD, where the
+    # normal diag logger is compiled out. The file is small and append-only.
+    netconf_diag_helper = """#include <pspiofilemgr.h>
+#include <stdio.h>
+
+static void netconf_diag_write(const char *tag, int value1, int value2)
+{
+    char line[160];
+    int len;
+    SceUID fd;
+    sceIoMkdir("ms0:/PSP", 0777);
+    sceIoMkdir("ms0:/PSP/SAVEDATA", 0777);
+    sceIoMkdir("ms0:/PSP/SAVEDATA/Moonlight", 0777);
+    len = snprintf(line, sizeof(line), "%s a=0x%08X b=%d\\n",
+                   tag, (unsigned)value1, value2);
+    if (len < 0) return;
+    if (len >= (int)sizeof(line)) len = (int)sizeof(line) - 1;
+    fd = sceIoOpen("ms0:/PSP/SAVEDATA/Moonlight/netconf_diag.txt",
+                   PSP_O_WRONLY | PSP_O_CREAT | PSP_O_APPEND, 0777);
+    if (fd >= 0) {
+        (void)sceIoWrite(fd, line, (SceSize)len);
+        sceIoClose(fd);
+    }
+}
+"""
+    netconf_ui = replace_once(
+        netconf_ui,
+        '#include "diag_log.h"\n',
+        '#include "diag_log.h"\n' + netconf_diag_helper,
+        "always-on Wi-Fi stage diagnostic writer",
+    )
+    netconf_ui = replace_once(
+        netconf_ui,
+        "    int apctl_inited = 0;\n",
+        "    int apctl_inited = 0;\n"
+        "    int last_logged_apctl_state = -1;\n",
+        "track APCTL state transitions for diagnostics",
+    )
+    netconf_ui = replace_once(
+        netconf_ui,
+        '    diag_log_write("NET", "[NETCONF] start\\n");',
+        '    netconf_diag_write("begin", (int)sceKernelDevkitVersion(), 0);\n'
+        '    diag_log_write("NET", "[NETCONF] start\\n");',
+        "record Wi-Fi setup entry",
+    )
+    netconf_ui = replace_once(
+        netconf_ui,
+        '    diag_log_write("NET", "[NETCONF] load COMMON ret=0x%08X\\n", (unsigned)ret);',
+        '    diag_log_write("NET", "[NETCONF] load COMMON ret=0x%08X\\n", (unsigned)ret);\n'
+        '    netconf_diag_write("load-common", ret, 0);',
+        "record common net module load result",
+    )
+    netconf_ui = replace_once(
+        netconf_ui,
+        '    diag_log_write("NET", "[NETCONF] load INET ret=0x%08X\\n", (unsigned)ret);',
+        '    diag_log_write("NET", "[NETCONF] load INET ret=0x%08X\\n", (unsigned)ret);\n'
+        '    netconf_diag_write("load-inet", ret, 0);',
+        "record inet net module load result",
+    )
+    netconf_ui = replace_once(
+        netconf_ui,
+        '    diag_log_write("NET", "[NETCONF] sceNetInit ret=0x%08X\\n", (unsigned)ret);',
+        '    diag_log_write("NET", "[NETCONF] sceNetInit ret=0x%08X\\n", (unsigned)ret);\n'
+        '    netconf_diag_write("net-init", ret, 0);',
+        "record sceNetInit result",
+    )
+    netconf_ui = replace_once(
+        netconf_ui,
+        '    diag_log_write("NET", "[NETCONF] sceNetInetInit ret=0x%08X\\n", (unsigned)ret);',
+        '    diag_log_write("NET", "[NETCONF] sceNetInetInit ret=0x%08X\\n", (unsigned)ret);\n'
+        '    netconf_diag_write("inet-init", ret, 0);',
+        "record sceNetInetInit result",
+    )
+    netconf_ui = replace_once(
+        netconf_ui,
+        '    diag_log_write("NET", "[NETCONF] sceNetApctlInit ret=0x%08X\\n", (unsigned)ret);',
+        '    diag_log_write("NET", "[NETCONF] sceNetApctlInit ret=0x%08X\\n", (unsigned)ret);\n'
+        '    netconf_diag_write("apctl-init", ret, 0);',
+        "record sceNetApctlInit result",
+    )
+    netconf_ui = replace_once(
+        netconf_ui,
+        '    diag_log_write("NET", "[NETCONF] sceUtilityNetconfInitStart ret=0x%08X\\n",\n'
+        '                   (unsigned)ret);',
+        '    diag_log_write("NET", "[NETCONF] sceUtilityNetconfInitStart ret=0x%08X\\n",\n'
+        '                   (unsigned)ret);\n'
+        '    netconf_diag_write("utility-initstart", ret, 0);',
+        "record Sony network utility launch result",
+    )
+    netconf_ui = replace_once(
+        netconf_ui,
+        "        if (status != prev_status) {\n",
+        "        if (status != prev_status) {\n"
+        '            netconf_diag_write("dialog-status", status, prev_status);\n',
+        "record Sony network utility dialog status",
+    )
+    netconf_ui = replace_once(
+        netconf_ui,
+        '        diag_log_write("NET", "[NETCONF] post-dialog apctl ret=0x%08X state=%d\\n",\n'
+        '                       (unsigned)ret, apctl_state);',
+        '        diag_log_write("NET", "[NETCONF] post-dialog apctl ret=0x%08X state=%d\\n",\n'
+        '                       (unsigned)ret, apctl_state);\n'
+        '        netconf_diag_write("post-dialog-apctl", ret, apctl_state);',
+        "record APCTL immediately after dialog",
+    )
+    netconf_ui = replace_once(
+        netconf_ui,
+        "            ret = sceNetApctlGetState(&apctl_state);\n"
+        "            if (ret < 0) {",
+        "            ret = sceNetApctlGetState(&apctl_state);\n"
+        "            if (apctl_state != last_logged_apctl_state) {\n"
+        '                netconf_diag_write("wait-apctl-state", ret, apctl_state);\n'
+        "                last_logged_apctl_state = apctl_state;\n"
+        "            }\n"
+        "            if (ret < 0) {",
+        "record asynchronous APCTL state changes",
+    )
+    netconf_ui = replace_once(
+        netconf_ui,
+        '                diag_log_write("NET", "[NETCONF] connected, IP acquired\\n");',
+        '                diag_log_write("NET", "[NETCONF] connected, IP acquired\\n");\n'
+        '                netconf_diag_write("connected-ip", ret, apctl_state);',
+        "record successful Wi-Fi connection",
+    )
+    netconf_ui = replace_once(
+        netconf_ui,
+        "fail:\n",
+        'fail:\n    netconf_diag_write("fail", ret, 0);\n',
+        "record Wi-Fi setup failure code",
+    )
     # Match the official PSPSDK netdialog sample's APCTL worker stack.
     netconf_ui = replace_once(
         netconf_ui,
