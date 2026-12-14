@@ -589,10 +589,25 @@ static void send_mobile_inputs(const SceCtrlData *pad)
         "assembler-safe flags",
     )
 
+    # The current PSPSDK intraFont API has a six-argument signature. This
+    # upstream source revision still uses the older five-argument form.
+    ui_manager_path = root / "src/ui_manager.cpp"
+    ui_manager = ui_manager_path.read_text(encoding="utf-8")
+    old_style_args = ", 0, INTRAFONT_ALIGN_"
+    style_call_count = ui_manager.count(old_style_args)
+    if style_call_count != 21:
+        raise RuntimeError(
+            f"intraFontSetStyle compatibility: expected 21 old-style calls, found {style_call_count}"
+        )
+    ui_manager = ui_manager.replace(
+        old_style_args, ", 0, 0.0f, INTRAFONT_ALIGN_"
+    )
+
     h_path.write_text(header, encoding="utf-8")
     c_path.write_text(input_c, encoding="utf-8")
     ui_path.write_text(UI_SOURCE, encoding="utf-8")
     makefile_path.write_text(makefile, encoding="utf-8")
+    ui_manager_path.write_text(ui_manager, encoding="utf-8")
     print("Applied v3 full Xbox/mobile input mapping patch and assembler flag fix.")
     return 0
 
