@@ -306,7 +306,7 @@ typedef struct {
     g_mapping.mobile_buttons_enabled &= ((1u << PSP_MAP_COUNT) - 1u);
     if (g_mapping.mobile_stick_x > 1000) g_mapping.mobile_stick_x = 1000;
     if (g_mapping.mobile_stick_y > 1000) g_mapping.mobile_stick_y = 1000;
-    if (g_mapping.mobile_stick_radius < 20) g_mapping.mobile_stick_radius = 120;
+    if (g_mapping.mobile_stick_radius > 350) g_mapping.mobile_stick_radius = 350;
     if (g_mapping.mobile_stick_radius > 350) g_mapping.mobile_stick_radius = 350;
 }
 """,
@@ -769,7 +769,7 @@ static void set_touch_position(int map_index)
         ui_draw_rect_rounded(28, 46, 424, 174, 10, UI_COL_PANEL);
         ui_draw_border(28, 46, 424, 174, 2, UI_COL_BORDER_FOC);
         ui_draw_text(42, 65, UI_COL_TEXT_DIM, "Choose where this PSP input touches the phone.");
-        ui_draw_rect_rounded(x - 7, y - 7, 14, 14, 7, UI_COL_ACCENT);
+        ui_draw_rect_rounded(x - 7, y - 7, 14, 14, 7, UI_COL_BORDER_FOC);
         ui_draw_rect_rounded(x - 2, y - 14, 4, 28, 2, 0xFFFFFFFF);
         ui_draw_rect_rounded(x - 14, y - 2, 28, 4, 2, 0xFFFFFFFF);
         {
@@ -931,14 +931,6 @@ extern "C" void button_mapping_ui_run(void)
     }
 }
 '''
-
-    # The old helper block is no longer part of the input path. Keep the
-    # analog dead-zone helper, which is still used by other input functions.
-    start = input_c.find("static void consume_psp_button(")
-    end = input_c.find("static uint16_t translate_buttons(", start)
-    if start < 0 or end < 0:
-        raise RuntimeError("cannot locate legacy combo mapper block")
-    input_c = input_c[:start] + input_c[end:]
 
     h_path.write_text(header, encoding="utf-8")
     c_path.write_text(input_c, encoding="utf-8")
