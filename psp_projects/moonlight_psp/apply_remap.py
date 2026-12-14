@@ -932,6 +932,24 @@ static void send_mobile_inputs(const SceCtrlData *pad)
         "UPnP sceNetInetSelect timeout type",
     )
 
+    upnp_c = replace_once(
+        upnp_c,
+        "static char s_control_url[256] = {0};",
+        "static char s_control_url[512] = {0};",
+        "UPnP control URL maximum origin plus path capacity",
+    )
+    upnp_c = replace_once(
+        upnp_c,
+        "    strncpy(out, info.ip, out_size - 1);\n    out[out_size - 1] = '\\0';",
+        "    {\n"
+        "        size_t ip_len = strlen(info.ip);\n"
+        "        if (ip_len >= (size_t)out_size) ip_len = (size_t)out_size - 1;\n"
+        "        memcpy(out, info.ip, ip_len);\n"
+        "        out[ip_len] = '\\0';\n"
+        "    }",
+        "bounded local IPv4 copy",
+    )
+
     h_path.write_text(header, encoding="utf-8")
     c_path.write_text(input_c, encoding="utf-8")
     ui_path.write_text(UI_SOURCE, encoding="utf-8")
