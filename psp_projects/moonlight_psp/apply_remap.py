@@ -589,6 +589,16 @@ static void send_mobile_inputs(const SceCtrlData *pad)
         "assembler-safe flags",
     )
 
+    # GCC 15 reports a known maybe-uninitialized false positive in Opus's
+    # fixed-point autocorrelation path. Keep all other warnings fatal and
+    # downgrade only this warning for the bundled codec compilation.
+    makefile = replace_once(
+        makefile,
+        "OPUS_CFLAGS = -DOPUS_BUILD -include opus_psp_config.h",
+        "OPUS_CFLAGS = -Wno-error=maybe-uninitialized -DOPUS_BUILD -include opus_psp_config.h",
+        "Opus GCC 15 warning policy",
+    )
+
     # The current PSPSDK intraFont API has a six-argument signature. This
     # upstream source revision still uses the older five-argument form.
     ui_manager_path = root / "src/ui_manager.cpp"
@@ -663,19 +673,6 @@ static void send_mobile_inputs(const SceCtrlData *pad)
         "unused retail termination reason",
     )
 
-    # GCC 15's interprocedural analysis cannot prove xx[0] is written
-    # on every path before the fixed-point autocorrelation reads it. When n>0,
-    # initialize that single element; the overlap/copy and scaling paths overwrite
-    # it before use, so this does not change the signal or output.
-    celt_lpc_path = root / "third_party/opus/celt/celt_lpc.c"
-    celt_lpc = celt_lpc_path.read_text(encoding="utf-8")
-    celt_lpc = replace_once(
-        celt_lpc,
-        "   ALLOC(xx, n, opus_val16);\n   celt_assert(n>0);",
-        "   ALLOC(xx, n, opus_val16);\n   if (n > 0) xx[0] = 0;\n   celt_assert(n>0);",
-        "Opus GCC 15 maybe-uninitialized guard",
-    )
-
     h_path.write_text(header, encoding="utf-8")
     c_path.write_text(input_c, encoding="utf-8")
     ui_path.write_text(UI_SOURCE, encoding="utf-8")
@@ -685,7 +682,6 @@ static void send_mobile_inputs(const SceCtrlData *pad)
     netconf_path.write_text(netconf_ui, encoding="utf-8")
     identity_path.write_text(identity_c, encoding="utf-8")
     control_path.write_text(control_c, encoding="utf-8")
-    celt_lpc_path.write_text(celt_lpc, encoding="utf-8")
     print("Applied v3 full Xbox/mobile input mapping patch and assembler flag fix.")
     return 0
 
