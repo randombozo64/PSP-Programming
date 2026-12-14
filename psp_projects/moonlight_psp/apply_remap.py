@@ -585,8 +585,11 @@ static void send_mobile_inputs(const SceCtrlData *pad)
         "include $(PSPSDK)/lib/build.mak",
         "include $(PSPSDK)/lib/build.mak\n\n"
         "# PSPSDK appends CFLAGS to ASFLAGS above; strip the forced C header only after that.\n"
-        "override ASFLAGS := $(filter-out -include limits.h,$(ASFLAGS))",
-        "assembler-safe flags",
+        "override ASFLAGS := $(filter-out -include limits.h,$(ASFLAGS))\n\n"
+        "# psp-build-exports emits its own NULL macro; compile that generated file without forced limits.h.\n"
+        "exports.o: exports.c\n"
+        "\t$(CC) $(filter-out -include limits.h,$(CFLAGS)) -c -o $@ $<",
+        "assembler-safe flags and generated exports compile",
     )
 
     # GCC 15 reports a known maybe-uninitialized false positive in Opus's
