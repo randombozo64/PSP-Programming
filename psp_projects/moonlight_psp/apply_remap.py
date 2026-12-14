@@ -719,6 +719,63 @@ static void send_mobile_inputs(const SceCtrlData *pad)
         "AVC drain count SDK integer width",
     )
 
+    # Fix retail GCC 15 warnings and one real AVC drain array overrun.
+    avc_player_path = root / "src/psp_avc_player.c"
+    avc_player_c = avc_player_path.read_text(encoding="utf-8")
+    avc_player_c = replace_once(
+        avc_player_c,
+        "        for(i=0;i<AVC_FRAME_SLOTS;i++)\n            tail.rgba[i]=pixels+i*SLOT_BYTES;",
+        "        for(i=0;i<3;i++)\n            tail.rgba[i]=pixels+i*SLOT_BYTES;",
+        "AVC drain output array has exactly three entries",
+    )
+
+    main_path = root / "src/main.c"
+    main_c = main_path.read_text(encoding="utf-8")
+    main_c = replace_once(
+        main_c,
+        "    int wake_ret = 0;\n    int wait_ret = 0;",
+        "    int wake_ret = 0;\n    int wait_ret = 0;",
+        "callback thread shutdown locals",
+    )
+    main_c = replace_once(
+        main_c,
+        "    g_callback_thread_id = -1;\n    g_exit_callback_id = -1;",
+        "    (void)wake_ret; /* diag_log_write is compiled out in retail builds */\n"
+        "    g_callback_thread_id = -1;\n    g_exit_callback_id = -1;",
+        "retail callback wake result use",
+    )
+    main_c = replace_once(
+        main_c,
+        "                       (unsigned)ret);\n    } else {\n        diag_log_write(\"MAIN\", \"process-exit no entry framebuffer snapshot",
+        "                       (unsigned)ret);\n        (void)ret; /* diag_log_write is compiled out in retail builds */\n"
+        "    } else {\n        diag_log_write(\"MAIN\", \"process-exit no entry framebuffer snapshot",
+        "retail framebuffer restore result use",
+    )
+    main_c = replace_once(
+        main_c,
+        "    diag_log_flush();\n    r = psp_avc_player_open_profile(480, 272, NULL,",
+        "    diag_log_flush();\n    (void)caller_priority; /* retained for non-retail diagnostics */\n"
+        "    r = psp_avc_player_open_profile(480, 272, NULL,",
+        "retail AVC entry priority use",
+    )
+    main_c = replace_once(
+        main_c,
+        "        u32 frame_decode_ts = 0;",
+        "        unsigned int frame_decode_ts = 0;",
+        "AVC player timestamp pointer type",
+    )
+    main_c = replace_once(
+        main_c,
+        "                                   hs.bw_usable_pct,hs.bw_video_packets_s);\n#endif\n#endif\n                }",
+        "                                   hs.bw_usable_pct,hs.bw_video_packets_s);\n#endif\n#endif\n"
+        "                    (void)hud_video_payload_kbps;\n"
+        "                    (void)hud_video_fec_kbps;\n"
+        "                    (void)hud_audio_payload_kbps;\n"
+        "                    (void)hud_audio_fec_kbps;\n"
+        "                }",
+        "retail HUD bandwidth diagnostics-only locals",
+    )
+
     h_path.write_text(header, encoding="utf-8")
     c_path.write_text(input_c, encoding="utf-8")
     ui_path.write_text(UI_SOURCE, encoding="utf-8")
@@ -732,6 +789,8 @@ static void send_mobile_inputs(const SceCtrlData *pad)
     main_path.write_text(main_c, encoding="utf-8")
     avc_session_header_path.write_text(avc_session_header, encoding="utf-8")
     avc_submit_path.write_text(avc_submit, encoding="utf-8")
+    avc_player_path.write_text(avc_player_c, encoding="utf-8")
+    main_path.write_text(main_c, encoding="utf-8")
     print("Applied v3 full Xbox/mobile input mapping patch and assembler flag fix.")
     return 0
 
