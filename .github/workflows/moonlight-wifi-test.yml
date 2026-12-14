@@ -1,0 +1,41 @@
+name: Build Moonlight Wi-Fi Isolation Test
+
+on:
+  push:
+    branches:
+      - moonlight-full-input-remap
+    paths:
+      - "psp_projects/moonlight_wifi_test/**"
+      - ".github/workflows/moonlight-wifi-test.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build standalone PSP Wi-Fi test
+    runs-on: ubuntu-latest
+    container:
+      image: pspdev/pspdev:latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build standalone test EBOOT
+        shell: bash
+        run: |
+          set -euo pipefail
+          make -C psp_projects/moonlight_wifi_test clean
+          make -C psp_projects/moonlight_wifi_test
+          test -s psp_projects/moonlight_wifi_test/EBOOT.PBP
+          mkdir -p dist
+          cp psp_projects/moonlight_wifi_test/EBOOT.PBP dist/EBOOT.PBP
+
+      - name: Upload test app
+        uses: actions/upload-artifact@v4
+        with:
+          name: Moonlight-WiFi-Isolation-Test
+          path: dist/EBOOT.PBP
+          if-no-files-found: error
+          retention-days: 14
