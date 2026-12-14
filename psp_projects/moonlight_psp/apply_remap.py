@@ -580,18 +580,6 @@ static void send_mobile_inputs(const SceCtrlData *pad)
     # but filter that one option out of assembler flags.
     makefile_path = root / "Makefile"
     makefile = makefile_path.read_text(encoding="utf-8")
-    latest_import_path = root / "src/netparam_latest_import.S"
-    latest_import_path.write_text(
-        '#include "pspimport.s"\n'
-        'IMPORT_FUNC "sceUtility",0x4FED24D8,sceUtilityGetNetParamLatestID\n',
-        encoding="utf-8",
-    )
-    makefile = replace_once(
-        makefile,
-        "src/netconf_ui.o src/osk_input.o",
-        "src/netconf_ui.o src/netparam_latest_import.o src/osk_input.o",
-        "link latest saved-network-profile utility import",
-    )
     makefile = replace_once(
         makefile,
         "include $(PSPSDK)/lib/build.mak",
@@ -652,13 +640,7 @@ static void send_mobile_inputs(const SceCtrlData *pad)
     # CONNECTAP_LASTUSED extension from the newer upstream source.
     netconf_path = root / "src/netconf_ui.c"
     netconf_ui = netconf_path.read_text(encoding="utf-8")
-    netconf_ui = replace_once(
-        netconf_ui,
-        "#include <pspgu.h>\n#include <string.h>",
-        "#include <pspgu.h>\n#include <string.h>\n#include <stdio.h>\n"
-        "extern int sceUtilityGetNetParamLatestID(int *id);",
-        "import latest saved Wi-Fi profile ID API",
-    )
+    # Match the official PSPSDK netdialog sample's APCTL worker stack.
     netconf_ui = replace_once(
         netconf_ui,
         "sceNetApctlInit(0x2000, 42)",
@@ -688,19 +670,16 @@ static void send_mobile_inputs(const SceCtrlData *pad)
         "    if (ret >= 0 || ret == (int)0x80410B01) apctl_inited = 1;\n",
         "    if (ret >= 0 || ret == (int)0x80410B01) apctl_inited = 1;\n"
         "\n"
-        "    int profile_id = 0;\n"
-        "    int latest_ret = sceUtilityGetNetParamLatestID(&profile_id);\n"
-        "    if (latest_ret < 0 || profile_id < 1 || profile_id > 10 || sceUtilityCheckNetParam(profile_id) != 0) profile_id = 1;\n"
-        "    if (sceUtilityCheckNetParam(profile_id) == 0) {\n"
-        "        int connect_ret = sceNetApctlConnect(profile_id);\n"
-        "        diag_log_write(\"NET\", \"[NETCONF] saved profile %d connect ret=0x%08X\\n\", profile_id, (unsigned)connect_ret);\n"
+        "    if (sceUtilityCheckNetParam(1) == 0) {\n"
+        "        int connect_ret = sceNetApctlConnect(1);\n"
+        "        diag_log_write(\"NET\", \"[NETCONF] saved profile 1 connect ret=0x%08X\\n\", (unsigned)connect_ret);\n"
         "        if (connect_ret >= 0) {\n"
         "            SceUInt32 connect_start = sceKernelGetSystemTimeLow();\n"
         "            while ((sceKernelGetSystemTimeLow() - connect_start) < (30U * 1000U * 1000U)) {\n"
         "                int connect_state = 0;\n"
         "                int state_ret = sceNetApctlGetState(&connect_state);\n"
         "                if (state_ret >= 0 && connect_state == 4) {\n"
-        "                    diag_log_write(\"NET\", \"[NETCONF] saved profile %d connected\\n\", profile_id);\n"
+        "                    diag_log_write(\"NET\", \"[NETCONF] saved profile 1 connected\\n\");\n"
         "                    return 0;\n"
         "                }\n"
         "                if (state_ret < 0) break;\n"
@@ -711,12 +690,12 @@ static void send_mobile_inputs(const SceCtrlData *pad)
         "                ui_end_frame();\n"
         "                sceKernelDelayThread(POLL_INTERVAL_US);\n"
         "            }\n"
-        "            diag_log_write(\"NET\", \"[NETCONF] saved profile %d did not reach IP state\\n\", profile_id);\n"
+        "            diag_log_write(\"NET\", \"[NETCONF] saved profile 1 did not reach IP state\\n\");\n"
         "            sceNetApctlDisconnect();\n"
         "            sceKernelDelayThread(250000);\n"
         "        }\n"
         "    } else {\n"
-        "        diag_log_write(\"NET\", \"[NETCONF] no valid saved Wi-Fi profile\\n\");\n"
+        "        diag_log_write(\"NET\", \"[NETCONF] no saved profile 1\\n\");\n"
         "    }\n",
         "try saved Wi-Fi profile before utility dialog",
     )
