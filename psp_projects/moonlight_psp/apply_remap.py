@@ -1028,15 +1028,6 @@ static void send_mobile_inputs(const SceCtrlData *pad)
         "retail audio detected RTP step diagnostic",
     )
 
-        "                }\n\n"
-        "                /* --- PLC/FEC gap recovery",
-        "                              (unsigned)detected_scale);\n"
-        "                }\n"
-        "                (void)detected_step; /* audio_log compiles out in retail mode */\n\n"
-        "                /* --- PLC/FEC gap recovery",
-        "retail audio detected RTP step diagnostic",
-    )
-
     h_path.write_text(header, encoding="utf-8")
     c_path.write_text(input_c, encoding="utf-8")
     ui_path.write_text(UI_SOURCE, encoding="utf-8")
