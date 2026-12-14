@@ -610,14 +610,14 @@ static void send_mobile_inputs(const SceCtrlData *pad)
     grid_ui = replace_once(
         grid_ui,
         "        strncpy(s_tiles[i].title, info->title, 63);",
-        "        {\\n"
-        "            size_t title_len = 0;\\n"
-        "            while (title_len < sizeof(s_tiles[i].title) - 1 &&\\n"
-        "                   info->title[title_len] != '\\\\0') {\\n"
-        "                s_tiles[i].title[title_len] = info->title[title_len];\\n"
-        "                ++title_len;\\n"
-        "            }\\n"
-        "            s_tiles[i].title[title_len] = '\\\\0';\\n"
+        "        {\n"
+        "            size_t title_len = 0;\n"
+        "            while (title_len < sizeof(s_tiles[i].title) - 1 &&\n"
+        "                   info->title[title_len] != '\\0') {\n"
+        "                s_tiles[i].title[title_len] = info->title[title_len];\n"
+        "                ++title_len;\n"
+        "            }\n"
+        "            s_tiles[i].title[title_len] = '\\0';\n"
         "        }",
         "bounded game-title copy",
     )
