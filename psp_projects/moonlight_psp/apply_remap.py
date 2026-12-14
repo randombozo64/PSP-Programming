@@ -646,6 +646,15 @@ static void send_mobile_inputs(const SceCtrlData *pad)
         "netconf.action = PSP_NETCONF_ACTION_CONNECTAP;",
         "PSPSDK supported Wi-Fi dialog action",
     )
+    # The utility can report NONE briefly while its dialog is being launched.
+    # Match the PSPSDK netdialog sample: keep pumping until FINISHED rather
+    # than mistaking the initial NONE state for a completed/cancelled dialog.
+    netconf_ui = replace_once(
+        netconf_ui,
+        "        if (status == PSP_UTILITY_DIALOG_NONE) break;",
+        "        if (status == PSP_UTILITY_DIALOG_FINISHED) break;",
+        "wait for PSP netconf FINISHED state",
+    )
 
     # GCC 15 -Werror compatibility in upstream client/network helpers.
     identity_path = root / "src/client_identity.c"
@@ -689,6 +698,12 @@ static void send_mobile_inputs(const SceCtrlData *pad)
 
     main_path = root / "src/main.c"
     main_c = main_path.read_text(encoding="utf-8")
+    main_c = replace_once(
+        main_c,
+        'if (ret < 0) { halt_with_error("Wi-Fi", -1); return -1; }',
+        'if (ret < 0) { halt_with_error("Wi-Fi", ret); return ret; }',
+        "preserve the actual Wi-Fi setup error",
+    )
     main_c = replace_once(
         main_c,
         "module_id = sceKernelGetModuleId();",
