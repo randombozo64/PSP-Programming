@@ -776,6 +776,40 @@ static void send_mobile_inputs(const SceCtrlData *pad)
         "retail HUD bandwidth diagnostics-only locals",
     )
 
+    # PSPSDK uses SceNetInetTimeval for sceNetInetSelect; newlib's
+    # struct timeval has a 64-bit tv_sec and is not pointer-compatible.
+    network_path = root / "src/network_connect.c"
+    network_c = network_path.read_text(encoding="utf-8")
+    tv_count = network_c.count("struct timeval tv;")
+    timeout_count = network_c.count("struct timeval timeout;")
+    if tv_count != 4 or timeout_count != 1:
+        raise RuntimeError(
+            f"sceNetInetSelect timeval anchors changed: tv={tv_count}, timeout={timeout_count}"
+        )
+    network_c = network_c.replace("struct timeval tv;", "SceNetInetTimeval tv;")
+    network_c = network_c.replace("struct timeval timeout;", "SceNetInetTimeval timeout;")
+
+    network_c = replace_once(
+        network_c,
+        "             (unsigned)rssi_ret,\n             rssi);\n}",
+        "             (unsigned)rssi_ret,\n             rssi);\n"
+        "    (void)ap_ret; (void)ip_ret; (void)rssi; /* logging may compile out */\n}",
+        "retail TLS network state diagnostics",
+    )
+    network_c = replace_once(
+        network_c,
+        "             (unsigned)inet_ret, (unsigned)net_ret,\n"
+        "             (unsigned)inet_unload_ret, (unsigned)common_unload_ret);\n"
+        "    pspDebugScreenPrintf(\"wifi: disconnected\\n\");",
+        "             (unsigned)inet_ret, (unsigned)net_ret,\n"
+        "             (unsigned)inet_unload_ret, (unsigned)common_unload_ret);\n"
+        "    (void)disconnect_ret; (void)resolver_ret; (void)apctl_ret;\n"
+        "    (void)inet_ret; (void)net_ret; (void)inet_unload_ret;\n"
+        "    (void)common_unload_ret; /* pair_log compiles out in retail mode */\n"
+        "    pspDebugScreenPrintf(\"wifi: disconnected\\n\");",
+        "retail Wi-Fi disconnect diagnostics",
+    )
+
     h_path.write_text(header, encoding="utf-8")
     c_path.write_text(input_c, encoding="utf-8")
     ui_path.write_text(UI_SOURCE, encoding="utf-8")
@@ -790,6 +824,7 @@ static void send_mobile_inputs(const SceCtrlData *pad)
     avc_session_header_path.write_text(avc_session_header, encoding="utf-8")
     avc_submit_path.write_text(avc_submit, encoding="utf-8")
     avc_player_path.write_text(avc_player_c, encoding="utf-8")
+    network_path.write_text(network_c, encoding="utf-8")
     main_path.write_text(main_c, encoding="utf-8")
     print("Applied v3 full Xbox/mobile input mapping patch and assembler flag fix.")
     return 0
