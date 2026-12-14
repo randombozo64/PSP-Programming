@@ -686,6 +686,26 @@ static void send_mobile_inputs(const SceCtrlData *pad)
         "        if (status == PSP_UTILITY_DIALOG_FINISHED) break;",
         "wait for PSP netconf FINISHED state",
     )
+    # A successful utility dialog can return while APCTL is still in
+    # DISCONNECTED (state 0); the firmware performs the connect asynchronously.
+    # Do not misclassify that transient state as the user cancelling. Follow
+    # the PSPSDK network sample and wait for GOT_IP (state 4) with the existing
+    # bounded timeout below.
+    netconf_ui = replace_once(
+        netconf_ui,
+        "        if (apctl_state == 0) {\\n"
+        "            ret = -1; /* Cancelled */\\n"
+        "            goto fail;\\n"
+        "        }\\n",
+        "",
+        "wait for APCTL state instead of treating state 0 as cancellation",
+    )
+    netconf_ui = replace_once(
+        netconf_ui,
+        '            ui_draw_spinner(180, 136, "Acquiring IP address...");',
+        '            ui_draw_spinner(180, 136, "Waiting for Wi-Fi connection...");',
+        "show connection wait after utility dialog",
+    )
 
     # GCC 15 -Werror compatibility in upstream client/network helpers.
     identity_path = root / "src/client_identity.c"
