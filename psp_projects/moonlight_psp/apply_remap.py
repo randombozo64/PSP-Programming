@@ -136,16 +136,6 @@ typedef struct {
     header = replace_once(header, old_header, new_header, "input.h ButtonMapping")
     input_c = replace_once(
         input_c,
-        """#define RSTICK_MAGNITUDE    24000
-#define RSTICK_ANALOG_DEADZONE  3200
-
-""",
-        "",
-        "remove obsolete combo constants",
-    )
-
-    input_c = replace_once(
-        input_c,
         """typedef struct {
     uint32_t l2_button;
     uint32_t r2_button;
@@ -306,7 +296,6 @@ typedef struct {
     g_mapping.mobile_buttons_enabled &= ((1u << PSP_MAP_COUNT) - 1u);
     if (g_mapping.mobile_stick_x > 1000) g_mapping.mobile_stick_x = 1000;
     if (g_mapping.mobile_stick_y > 1000) g_mapping.mobile_stick_y = 1000;
-    if (g_mapping.mobile_stick_radius > 350) g_mapping.mobile_stick_radius = 350;
     if (g_mapping.mobile_stick_radius > 350) g_mapping.mobile_stick_radius = 350;
 }
 """,
@@ -494,6 +483,7 @@ static void send_mobile_inputs(const SceCtrlData *pad)
         int dy = (int)pad->Ly - 128;
         int active = (dx > 10 || dx < -10 || dy > 10 || dy < -10);
         float radius = (float)g_mapping.mobile_stick_radius / 1000.0f;
+        if (g_mapping.mobile_stick_radius == 0) active = 0;
         float x = (float)g_mapping.mobile_stick_x / 1000.0f;
         float y = (float)g_mapping.mobile_stick_y / 1000.0f;
 
