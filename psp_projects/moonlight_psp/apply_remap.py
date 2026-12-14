@@ -983,6 +983,21 @@ static void send_mobile_inputs(const SceCtrlData *pad)
         "retail FEC packet reject diagnostics",
     )
 
+    config_path = root / "src/config.c"
+    config_c = config_path.read_text(encoding="utf-8")
+    config_c = replace_once(
+        config_c,
+        "        sprintf(line, \"manual_host_%d = %s,%s\\n\",\n"
+        "                index,\n"
+        "                g_manual_hosts[index].ip,\n"
+        "                g_manual_hosts[index].mac);",
+        "        snprintf(line, sizeof(line), \"manual_host_%d = %.15s,%.17s\\n\",\n"
+        "                 index,\n"
+        "                 g_manual_hosts[index].ip,\n"
+        "                 g_manual_hosts[index].mac);",
+        "bounded manual host config serialization",
+    )
+
     h_path.write_text(header, encoding="utf-8")
     c_path.write_text(input_c, encoding="utf-8")
     ui_path.write_text(UI_SOURCE, encoding="utf-8")
@@ -1004,6 +1019,7 @@ static void send_mobile_inputs(const SceCtrlData *pad)
     upnp_path.write_text(upnp_c, encoding="utf-8")
     host_discovery_path.write_text(host_discovery_c, encoding="utf-8")
     rtp_fec_path.write_text(rtp_fec_c, encoding="utf-8")
+    config_path.write_text(config_c, encoding="utf-8")
     main_path.write_text(main_c, encoding="utf-8")
     print("Applied v3 full Xbox/mobile input mapping patch and assembler flag fix.")
     return 0
