@@ -950,6 +950,39 @@ static void send_mobile_inputs(const SceCtrlData *pad)
         "bounded local IPv4 copy",
     )
 
+    # Remaining host-discovery SDK timeval and retail diagnostic warnings.
+    host_discovery_path = root / "src/host_discovery.c"
+    host_discovery_c = host_discovery_path.read_text(encoding="utf-8")
+    host_tv_count = host_discovery_c.count("struct timeval tv;")
+    if host_tv_count != 2:
+        raise RuntimeError(f"host discovery select timeout anchors changed: {host_tv_count}")
+    host_discovery_c = host_discovery_c.replace(
+        "struct timeval tv;", "SceNetInetTimeval tv;"
+    )
+    host_discovery_c = replace_once(
+        host_discovery_c,
+        "         join_ret, join_ret < 0 ? sceNetInetGetErrno() : 0);\n"
+        "    }",
+        "         join_ret, join_ret < 0 ? sceNetInetGetErrno() : 0);\n"
+        "        (void)join_ret; /* diag_log_write compiles out in retail mode */\n"
+        "    }",
+        "retail multicast join diagnostic result",
+    )
+
+    rtp_fec_path = root / "src/rtp_fec.c"
+    rtp_fec_c = rtp_fec_path.read_text(encoding="utf-8")
+    rtp_fec_c = replace_once(
+        rtp_fec_c,
+        "                       (slot < FEC_MAX_PACKETS) ? g_slots[slot].len : 0,\n"
+        "                       nv_off, spi, frame, mf, fec_info);\n"
+        "    }",
+        "                       (slot < FEC_MAX_PACKETS) ? g_slots[slot].len : 0,\n"
+        "                       nv_off, spi, frame, mf, fec_info);\n"
+        "        (void)spi; (void)frame; (void)mf; (void)fec_info;\n"
+        "    }",
+        "retail FEC packet reject diagnostics",
+    )
+
     h_path.write_text(header, encoding="utf-8")
     c_path.write_text(input_c, encoding="utf-8")
     ui_path.write_text(UI_SOURCE, encoding="utf-8")
@@ -969,6 +1002,8 @@ static void send_mobile_inputs(const SceCtrlData *pad)
     decoder_path.write_text(decoder_c, encoding="utf-8")
     stream_resolution_path.write_text(stream_resolution_c, encoding="utf-8")
     upnp_path.write_text(upnp_c, encoding="utf-8")
+    host_discovery_path.write_text(host_discovery_c, encoding="utf-8")
+    rtp_fec_path.write_text(rtp_fec_c, encoding="utf-8")
     main_path.write_text(main_c, encoding="utf-8")
     print("Applied v3 full Xbox/mobile input mapping patch and assembler flag fix.")
     return 0
