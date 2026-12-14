@@ -693,10 +693,10 @@ static void send_mobile_inputs(const SceCtrlData *pad)
     # bounded timeout below.
     netconf_ui = replace_once(
         netconf_ui,
-        "        if (apctl_state == 0) {\\n"
-        "            ret = -1; /* Cancelled */\\n"
-        "            goto fail;\\n"
-        "        }\\n",
+        "        if (apctl_state == 0) {\n"
+        "            ret = -1; /* Cancelled */\n"
+        "            goto fail;\n"
+        "        }\n",
         "",
         "wait for APCTL state instead of treating state 0 as cancellation",
     )
