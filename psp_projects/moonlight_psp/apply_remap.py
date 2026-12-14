@@ -673,6 +673,26 @@ static void send_mobile_inputs(const SceCtrlData *pad)
         "unused retail termination reason",
     )
 
+    # The current PSPSDK exposes GetModuleIdByAddress, not GetModuleId.
+    # Query the module owning a function address in each consumer module.
+    session_path = root / "src/psp_avc_session.c"
+    session_c = session_path.read_text(encoding="utf-8")
+    session_c = replace_once(
+        session_c,
+        "AvcFixupModuleImports(sceKernelGetModuleId(),s->vsh_uid)",
+        "AvcFixupModuleImports(sceKernelGetModuleIdByAddress((const void *)&psp_avc_session_open),s->vsh_uid)",
+        "PSPSDK consumer module lookup in AVC session",
+    )
+
+    main_path = root / "src/main.c"
+    main_c = main_path.read_text(encoding="utf-8")
+    main_c = replace_once(
+        main_c,
+        "module_id = sceKernelGetModuleId();",
+        "module_id = sceKernelGetModuleIdByAddress((const void *)&moonlight_main_shutdown_exit_callback_thread);",
+        "PSPSDK module lookup in main shutdown",
+    )
+
     h_path.write_text(header, encoding="utf-8")
     c_path.write_text(input_c, encoding="utf-8")
     ui_path.write_text(UI_SOURCE, encoding="utf-8")
@@ -682,6 +702,8 @@ static void send_mobile_inputs(const SceCtrlData *pad)
     netconf_path.write_text(netconf_ui, encoding="utf-8")
     identity_path.write_text(identity_c, encoding="utf-8")
     control_path.write_text(control_c, encoding="utf-8")
+    session_path.write_text(session_c, encoding="utf-8")
+    main_path.write_text(main_c, encoding="utf-8")
     print("Applied v3 full Xbox/mobile input mapping patch and assembler flag fix.")
     return 0
 
