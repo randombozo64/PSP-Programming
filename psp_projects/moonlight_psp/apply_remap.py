@@ -603,11 +603,31 @@ static void send_mobile_inputs(const SceCtrlData *pad)
         old_style_args, ", 0, 0.0f, INTRAFONT_ALIGN_"
     )
 
+    # GCC 15 warns that strncpy may truncate the server-provided game title,
+    # and this repository builds with -Werror. Copy at most N-1 bytes manually.
+    grid_path = root / "src/game_grid_ui.cpp"
+    grid_ui = grid_path.read_text(encoding="utf-8")
+    grid_ui = replace_once(
+        grid_ui,
+        "        strncpy(s_tiles[i].title, info->title, 63);",
+        "        {\\n"
+        "            size_t title_len = 0;\\n"
+        "            while (title_len < sizeof(s_tiles[i].title) - 1 &&\\n"
+        "                   info->title[title_len] != '\\\\0') {\\n"
+        "                s_tiles[i].title[title_len] = info->title[title_len];\\n"
+        "                ++title_len;\\n"
+        "            }\\n"
+        "            s_tiles[i].title[title_len] = '\\\\0';\\n"
+        "        }",
+        "bounded game-title copy",
+    )
+
     h_path.write_text(header, encoding="utf-8")
     c_path.write_text(input_c, encoding="utf-8")
     ui_path.write_text(UI_SOURCE, encoding="utf-8")
     makefile_path.write_text(makefile, encoding="utf-8")
     ui_manager_path.write_text(ui_manager, encoding="utf-8")
+    grid_path.write_text(grid_ui, encoding="utf-8")
     print("Applied v3 full Xbox/mobile input mapping patch and assembler flag fix.")
     return 0
 
