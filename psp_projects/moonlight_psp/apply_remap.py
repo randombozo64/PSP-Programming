@@ -831,8 +831,10 @@ static void send_mobile_inputs(const SceCtrlData *pad)
     )
     network_c = replace_once(
         network_c,
-        "    char request[512];\n    char response[RTSP_BUF_SIZE];",
-        "    char request[RTSP_BUF_SIZE];\n    char response[RTSP_BUF_SIZE];",
+        "static int rtsp_describe(int sock, char *sdp_buf, int sdp_size)\n{\n"
+        "    char request[512];",
+        "static int rtsp_describe(int sock, char *sdp_buf, int sdp_size)\n{\n"
+        "    char request[RTSP_BUF_SIZE];",
         "RTSP DESCRIBE request capacity",
     )
     network_c = replace_once(
