@@ -663,6 +663,19 @@ static void send_mobile_inputs(const SceCtrlData *pad)
         "unused retail termination reason",
     )
 
+    # GCC 15's interprocedural analysis cannot prove xx[0] is written
+    # on every path before the fixed-point autocorrelation reads it. When n>0,
+    # initialize that single element; the overlap/copy and scaling paths overwrite
+    # it before use, so this does not change the signal or output.
+    celt_lpc_path = root / "third_party/opus/celt/celt_lpc.c"
+    celt_lpc = celt_lpc_path.read_text(encoding="utf-8")
+    celt_lpc = replace_once(
+        celt_lpc,
+        "   ALLOC(xx, n, opus_val16);\n   celt_assert(n>0);",
+        "   ALLOC(xx, n, opus_val16);\n   if (n > 0) xx[0] = 0;\n   celt_assert(n>0);",
+        "Opus GCC 15 maybe-uninitialized guard",
+    )
+
     h_path.write_text(header, encoding="utf-8")
     c_path.write_text(input_c, encoding="utf-8")
     ui_path.write_text(UI_SOURCE, encoding="utf-8")
@@ -672,6 +685,7 @@ static void send_mobile_inputs(const SceCtrlData *pad)
     netconf_path.write_text(netconf_ui, encoding="utf-8")
     identity_path.write_text(identity_c, encoding="utf-8")
     control_path.write_text(control_c, encoding="utf-8")
+    celt_lpc_path.write_text(celt_lpc, encoding="utf-8")
     print("Applied v3 full Xbox/mobile input mapping patch and assembler flag fix.")
     return 0
 
